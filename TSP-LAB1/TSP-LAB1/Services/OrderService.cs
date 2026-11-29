@@ -30,10 +30,15 @@ public sealed class OrderService(IOrderRepository orders) : IOrderService
     /// </summary>
     /// <param name="ct"></param>
     /// <returns>List of all orders.</returns>
-    public async Task<List<OrderResponse>> GetAllAsync(CancellationToken ct = default)
+    public async Task<List<OrderResponse>> GetAllAsync(Guid userId, bool isAdmin, CancellationToken ct = default)
     {
         var ordersList = await orders.GetAllAsync(ct);
-        return [.. ordersList.Select(ToResponse)];
+
+        var visible = isAdmin
+            ? ordersList
+            : ordersList.Where(o => o.CustomerId == userId).ToList();
+
+        return [.. visible.Select(ToResponse)];
     }
 
     private static OrderResponse ToResponse(CustomerOrder o) => new(o.Id, o.Description, o.Total, o.CreatedAt);
