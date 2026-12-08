@@ -13,11 +13,18 @@ using TSP_LAB1.Repositories;
 using TSP_LAB1.Security;
 using TSP_LAB1.Services;
 using TSP_LAB1.Utils;
+using TSP_LAB1.ExceptionHandling;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.UnmappedMemberHandling =
+            System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow;
+        options.JsonSerializerOptions.RespectRequiredConstructorParameters = true;
+    });
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
@@ -114,17 +121,25 @@ builder.Services.AddScoped<IAuthorizationHandler, OrderOwnerHandler>();
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 
 // Registracija korisničkih servisa za obradu podataka
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+// Obrada iznimki (redoslijed je bitan: globalni handler mora biti zadnji)
+builder.Services.AddExceptionHandler<ParentCategoryNotFoundExceptionHandler>();
+builder.Services.AddExceptionHandler<DuplicateCategorySlugExceptionHandler>();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+builder.Services.AddScoped<ICategoryService, CategoryService>();
 
 // Utility servisi
 builder.Services.AddScoped<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
 
 var app = builder.Build();
+app.UseExceptionHandler();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
